@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import RinnaiConfigEntry
-from .const import CIRCUIT_MAX, CIRCUIT_MIN
+from .const import CIRCUIT_MAX, CIRCUIT_MIN, CIRCUIT_STEP, snap_circuit
 from .entity import RinnaiEntity
 
 
@@ -24,7 +24,7 @@ class RinnaiCircuitTemperature(RinnaiEntity, NumberEntity):
     _attr_device_class = NumberDeviceClass.TEMPERATURE
     _attr_native_min_value = CIRCUIT_MIN
     _attr_native_max_value = CIRCUIT_MAX
-    _attr_native_step = 1
+    _attr_native_step = CIRCUIT_STEP
 
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator, "circuit_temp", "Теплоноситель")
@@ -34,5 +34,4 @@ class RinnaiCircuitTemperature(RinnaiEntity, NumberEntity):
         return self._data.get("circuit_set")
 
     async def async_set_native_value(self, value: float) -> None:
-        temperature = max(CIRCUIT_MIN, min(CIRCUIT_MAX, int(round(value))))
-        await self.coordinator.async_set_circuit_temp(temperature)
+        await self.coordinator.async_set_circuit_temp(snap_circuit(value))

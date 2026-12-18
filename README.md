@@ -45,6 +45,14 @@ HA reports the next measured state packet, rather than assuming a command worked
 **Пока пульт направлен на HA, штатное приложение Rinnai не видит котёл.**
 Для возврата облака выключите перенаправление и переподключите пульт к Wi-Fi.
 
+## Changes in 2.2.4
+
+- The heating-circuit setpoint moves in 5 °C steps (40–80 °C). The boiler only
+  accepts multiples of 5: any other value was shown by the controller for about
+  20 seconds and then silently reverted (verified on RBK-197 with WF-100W).
+- Values sent by automations or services are rounded to the nearest 5 °C before
+  they are sent, for the number entity and for the thermostat in circuit mode.
+
 ## Changes in 2.2.3
 
 - The existing burner sensor shows actual activity as text: space heating,

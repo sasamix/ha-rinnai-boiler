@@ -16,8 +16,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import RinnaiConfigEntry
 from .const import (
-    CIRCUIT_MAX, CIRCUIT_MIN, FLAG_CIRCUIT_MODE, FLAG_HEATING, FLAG_HOT_WATER,
-    FLAG_POWER, ROOM_MAX, ROOM_MIN,
+    CIRCUIT_MAX, CIRCUIT_MIN, CIRCUIT_STEP, FLAG_CIRCUIT_MODE, FLAG_HEATING,
+    FLAG_HOT_WATER, FLAG_POWER, ROOM_MAX, ROOM_MIN, snap_circuit,
 )
 from .entity import RinnaiEntity
 
@@ -44,7 +44,6 @@ class RinnaiClimate(RinnaiEntity, ClimateEntity):
         | ClimateEntityFeature.TURN_ON
         | ClimateEntityFeature.TURN_OFF
     )
-    _attr_target_temperature_step = 1
 
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator, "climate", "Отопление")
@@ -66,6 +65,11 @@ class RinnaiClimate(RinnaiEntity, ClimateEntity):
     @property
     def max_temp(self) -> float:
         return CIRCUIT_MAX if self._circuit_mode else ROOM_MAX
+
+    @property
+    def target_temperature_step(self) -> float:
+        # Теплоноситель котёл принимает только с шагом 5 °C, воздух — 1 °C.
+        return CIRCUIT_STEP if self._circuit_mode else 1
 
     # ---------- температуры ----------
 
@@ -115,12 +119,10 @@ class RinnaiClimate(RinnaiEntity, ClimateEntity):
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is None:
             return
-        value = int(round(temperature))
         if self._circuit_mode:
-            value = max(CIRCUIT_MIN, min(CIRCUIT_MAX, value))
-            await self.coordinator.async_set_circuit_temp(value)
+            await self.coordinator.async_set_circuit_temp(snap_circuit(temperature))
         else:
-            value = max(ROOM_MIN, min(ROOM_MAX, value))
+            value = max(ROOM_MIN, min(ROOM_MAX, int(round(temperature))))
             await self.coordinator.async_set_room_temp(value)
 
     def _flags(self, *, heating: bool, circuit: bool) -> int:
