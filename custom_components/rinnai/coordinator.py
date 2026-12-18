@@ -14,7 +14,7 @@ from .api import RinnaiApi, RinnaiError, RinnaiPultOfflineError
 from .const import (
     CONF_DEVICE_ID, CONF_LOCAL_PORT, CONF_ROOM_CONTROL_ID, DEFAULT_LOCAL_PORT,
     CONF_LOCAL_ONLY, FLAG_POWER, FLAG_HEATING, FLAG_HOT_WATER, FLAG_CIRCUIT_MODE,
-    DOMAIN, LOCAL_GRACE_SECONDS, SCAN_INTERVAL_SECONDS,
+    DOMAIN, LOCAL_GRACE_SECONDS, SCAN_INTERVAL_SECONDS, snap_circuit,
 )
 from . import protocol
 from .server import RinnaiLocalServer
@@ -152,6 +152,8 @@ class RinnaiCoordinator(DataUpdateCoordinator[dict]):
         await self._send_cloud(self.api.set_room_temp, temp)
 
     async def async_set_circuit_temp(self, temp: int) -> None:
+        # Некратное 5 °C значение котёл молча откатывает — не отправляем такие.
+        temp = snap_circuit(temp)
         if self.local_only or self.local_active:
             self._patch_setpoint(protocol.IDX_CIRCUIT_SET, temp)
             return
